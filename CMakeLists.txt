@@ -47,18 +47,18 @@ include(FindPkgConfig)
 include(GNUInstallDirs)
 
 if(APPLE)
+	foreach(_DSVIEW_HOMEBREW_PREFIX "$ENV{HOMEBREW_PREFIX}" /opt/homebrew /usr/local)
+		foreach(_DSVIEW_FORMULA qt@5 qt@6 qt glib libusb zlib boost fftw)
+			list(APPEND _DSVIEW_DEPENDENCY_PREFIXES
+				"${_DSVIEW_HOMEBREW_PREFIX}/opt/${_DSVIEW_FORMULA}")
+		endforeach()
+	endforeach()
 	list(APPEND _DSVIEW_DEPENDENCY_PREFIXES
 		"$ENV{HOMEBREW_PREFIX}"
 		/opt/homebrew
 		/usr/local
 		/opt/local
 	)
-	foreach(_DSVIEW_HOMEBREW_PREFIX "$ENV{HOMEBREW_PREFIX}" /opt/homebrew /usr/local)
-		foreach(_DSVIEW_FORMULA glib libusb zlib boost fftw qt qt@5 qt@6)
-			list(APPEND _DSVIEW_DEPENDENCY_PREFIXES
-				"${_DSVIEW_HOMEBREW_PREFIX}/opt/${_DSVIEW_FORMULA}")
-		endforeach()
-	endforeach()
 	list(REMOVE_DUPLICATES _DSVIEW_DEPENDENCY_PREFIXES)
 
 	set(_DSVIEW_PKG_CONFIG_PATH "$ENV{PKG_CONFIG_PATH}")

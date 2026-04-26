@@ -49,6 +49,7 @@ moc_*.cpp_parameters
 
 DSView-prj
 build*
+!.github/workflows/build.yml
 share
 .vscode
 qtpro

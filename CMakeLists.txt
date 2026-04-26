@@ -19,7 +19,7 @@
 ## along with this program.  If not, see <http://www.gnu.org/licenses/>.
 ##
 
-cmake_minimum_required(VERSION 2.8.6)
+cmake_minimum_required(VERSION 3.10)
 
 project(DSView)
 
@@ -45,6 +45,45 @@ configure_file (
 #-------------------------------------------------------------------------------
 include(FindPkgConfig)
 include(GNUInstallDirs)
+
+if(APPLE)
+	list(APPEND _DSVIEW_DEPENDENCY_PREFIXES
+		"$ENV{HOMEBREW_PREFIX}"
+		/opt/homebrew
+		/usr/local
+		/opt/local
+	)
+	foreach(_DSVIEW_HOMEBREW_PREFIX "$ENV{HOMEBREW_PREFIX}" /opt/homebrew /usr/local)
+		foreach(_DSVIEW_FORMULA glib libusb zlib boost fftw qt qt@5 qt@6)
+			list(APPEND _DSVIEW_DEPENDENCY_PREFIXES
+				"${_DSVIEW_HOMEBREW_PREFIX}/opt/${_DSVIEW_FORMULA}")
+		endforeach()
+	endforeach()
+	list(REMOVE_DUPLICATES _DSVIEW_DEPENDENCY_PREFIXES)
+
+	set(_DSVIEW_PKG_CONFIG_PATH "$ENV{PKG_CONFIG_PATH}")
+	foreach(_DSVIEW_PREFIX ${_DSVIEW_DEPENDENCY_PREFIXES})
+		if(_DSVIEW_PREFIX AND EXISTS "${_DSVIEW_PREFIX}")
+			list(APPEND CMAKE_PREFIX_PATH "${_DSVIEW_PREFIX}")
+			list(APPEND CMAKE_INCLUDE_PATH "${_DSVIEW_PREFIX}/include")
+			list(APPEND CMAKE_LIBRARY_PATH "${_DSVIEW_PREFIX}/lib")
+
+			foreach(_DSVIEW_PKG_CONFIG_DIR
+					"${_DSVIEW_PREFIX}/lib/pkgconfig"
+					"${_DSVIEW_PREFIX}/share/pkgconfig")
+				if(EXISTS "${_DSVIEW_PKG_CONFIG_DIR}")
+					if(_DSVIEW_PKG_CONFIG_PATH)
+						set(_DSVIEW_PKG_CONFIG_PATH
+							"${_DSVIEW_PKG_CONFIG_PATH}:${_DSVIEW_PKG_CONFIG_DIR}")
+					else()
+						set(_DSVIEW_PKG_CONFIG_PATH "${_DSVIEW_PKG_CONFIG_DIR}")
+					endif()
+				endif()
+			endforeach()
+		endif()
+	endforeach()
+	set(ENV{PKG_CONFIG_PATH} "${_DSVIEW_PKG_CONFIG_PATH}")
+endif()
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/CMake") 
 #list(APPEND CMAKE_PREFIX_PATH "xxx.cmake find path") 
@@ -215,7 +254,25 @@ endif()
 #===============================================================================
 #= boost
 #-------------------------------------------------------------------------------
-find_package(Boost 1.42 QUIET)
+if(POLICY CMP0167)
+	cmake_policy(PUSH)
+	cmake_policy(SET CMP0167 NEW)
+endif()
+find_package(Boost 1.42 CONFIG QUIET)
+if(POLICY CMP0167)
+	cmake_policy(POP)
+endif()
+
+if(NOT Boost_FOUND)
+	if(POLICY CMP0167)
+		cmake_policy(PUSH)
+		cmake_policy(SET CMP0167 OLD)
+	endif()
+	find_package(Boost 1.42 QUIET)
+	if(POLICY CMP0167)
+		cmake_policy(POP)
+	endif()
+endif()
 
 if(NOT Boost_FOUND)
 	message(FATAL_ERROR  "Please install boost!")
@@ -716,5 +773,3 @@ if(ENABLE_TESTS)
 	enable_testing()
 	add_test(test ${CMAKE_CURRENT_BINARY_DIR}/DSView/test/DSView-test)
 endif(ENABLE_TESTS)
-
-
